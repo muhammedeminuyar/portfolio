@@ -1,0 +1,52 @@
+---
+title: "Yüklü Parçacık Yörünge Simülatörü"
+date: "2025-10-15"
+description: "Manyetik alanda hareket eden yüklü parçacıkların yörüngelerini 3D olarak simüle eden ve görselleştiren Python aracı."
+tags: ["Python", "Fizik Simülasyonu", "SciPy", "3D Görselleştirme"]
+github: "https://github.com/muhammedeminuyar"
+---
+
+## Proje Hakkında
+
+Lorentz kuvveti altında hareket eden yüklü parçacıkların yörüngelerini üç boyutlu olarak simüle eder. Proton, elektron ve alfa parçacığı için önceden tanımlı konfigürasyonlar mevcuttur.
+
+## Fiziksel Arka Plan
+
+Yüklü bir parçacığa etki eden Lorentz kuvveti:
+
+**F = q(E + v × B)**
+
+Runge-Kutta 4. mertebe (RK4) yöntemi kullanılarak hareket denklemleri sayısal olarak integral edilmiştir.
+
+## Kullanım
+
+```python
+from particle_tracker import Particle, MagneticField, simulate
+
+# 1 Tesla uniform manyetik alan, z-yönü
+field = MagneticField(B=[0, 0, 1.0])
+
+# Proton başlangıç koşulları
+proton = Particle(charge=1.6e-19, mass=1.67e-27)
+proton.set_state(pos=[0, 0, 0], vel=[1e6, 0, 0])
+
+trajectory = simulate(proton, field, dt=1e-9, steps=2000)
+trajectory.plot3d(title="Proton Yörüngesi")
+```
+
+## Doğrulama
+
+Siklotron frekansı:
+
+```
+f_c = qB / (2πm)
+```
+
+Simülasyon sonucu analitik değerle **%0.12 hata payı** içinde uyuşmaktadır.
+
+## Özellikler
+
+- Uniform ve gradient manyetik alan desteği
+- Çoklu parçacık simülasyonu
+- Interaktif 3D görselleştirme (Plotly)
+- CSV dışa aktarma

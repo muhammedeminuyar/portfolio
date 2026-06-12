@@ -1,0 +1,123 @@
+---
+title: "Fizik Verileri için NumPy: Pratik Teknikler"
+date: "2026-01-10"
+description: "Deney verilerini NumPy ile analiz etmek için kullandığım yöntemler: hata yayılımı, eğri uydurma ve güç spektrumu."
+tags: ["Python", "NumPy", "Veri Analizi", "Fizik"]
+---
+
+## Veri Okuma ve Ön İşleme
+
+Deneylerde genellikle CSV ya da düz metin formatında veri gelir. NumPy bunu tek satırda okur:
+
+```python
+import numpy as np
+
+# Sütun başlıkları atlayarak yükle
+data = np.loadtxt("deney.csv", delimiter=",", skiprows=1)
+
+zaman   = data[:, 0]   # saniye
+gerilim = data[:, 1]   # volt
+hata    = data[:, 2]   # ölçüm belirsizliği
+```
+
+Eğer veriler düzensizse `genfromtxt` daha esnektir:
+
+```python
+data = np.genfromtxt(
+    "deney.csv",
+    delimiter=",",
+    names=True,
+    dtype=None,
+    encoding="utf-8",
+)
+zaman   = data["t"]
+gerilim = data["V"]
+```
+
+## Hata Yayılımı
+
+Bir hesaplanan büyüklüğün belirsizliği için standart formül (kısmi türevler toplamı)
+her bağımsız değişkendeki belirsizliğin katkısını ekler.
+Bunu NumPy ile elle uygulayabiliriz:
+
+```python
+def rc_deşarj_hatasi(t, tau, V0, sigma_t, sigma_V0, sigma_tau):
+    """
+    V(t) = V0 * exp(-t/tau) için hata yayılımı.
+    Kısmi türevler analitik olarak hesaplanır.
+    """
+    V = V0 * np.exp(-t / tau)
+
+    dV_dV0  = np.exp(-t / tau)
+    dV_dtau = V0 * (t / tau**2) * np.exp(-t / tau)
+    dV_dt   = -V / tau
+
+    sigma_V = np.sqrt(
+        (dV_dV0  * sigma_V0 )**2 +
+        (dV_dtau * sigma_tau)**2 +
+        (dV_dt   * sigma_t  )**2
+    )
+    return V, sigma_V
+
+t = np.linspace(0, 5, 100)
+V, sigma = rc_deşarj_hatasi(
+    t, tau=1.5, V0=5.0,
+    sigma_t=0.01, sigma_V0=0.05, sigma_tau=0.03,
+)
+```
+
+## Eğri Uydurma
+
+`scipy.optimize.curve_fit` Levenberg-Marquardt algoritmasıyla parametre tahminini
+ve belirsizliklerini aynı anda verir:
+
+```python
+from scipy.optimize import curve_fit
+
+def model(t, V0, tau):
+    return V0 * np.exp(-t / tau)
+
+popt, pcov = curve_fit(
+    model,
+    zaman, gerilim,
+    p0=[5.0, 1.0],          # V0 ve tau için başlangıç tahmini
+    sigma=hata,
+    absolute_sigma=True,
+)
+
+V0_fit, tau_fit = popt
+sigma_V0, sigma_tau = np.sqrt(np.diag(pcov))
+
+print(f"V0  = {V0_fit:.3f} ± {sigma_V0:.3f} V")
+print(f"tau = {tau_fit:.3f} ± {sigma_tau:.3f} s")
+```
+
+## Güç Spektral Yoğunluğu
+
+Sinyal analizinde FFT ile güç spektrumu:
+
+```python
+def guc_spektrumu(sinyal, dt):
+    """Tek taraflı güç spektral yoğunluğu hesaplar."""
+    N   = len(sinyal)
+    fft = np.fft.rfft(sinyal)
+    psd = (2 / N**2) * np.abs(fft)**2
+    psd[0] /= 2   # DC bileşeni tek taraflı sayılmaz
+    frekans = np.fft.rfftfreq(N, d=dt)
+    return frekans, psd
+
+# 1 kHz örnekleme, 50 Hz sinyal + gürültü
+dt  = 1e-3
+t   = np.arange(0, 1, dt)
+sig = np.sin(2 * np.pi * 50 * t) + 0.3 * np.random.randn(len(t))
+
+f, psd = guc_spektrumu(sig, dt)
+tepe = f[np.argmax(psd)]
+print(f"Baskın frekans: {tepe:.1f} Hz")   # 50.0 Hz
+```
+
+## Sonuç
+
+NumPy'nin vektörel işlemleri, özellikle hata yayılımı ve büyük veri kümelerinde,
+Python döngülerine kıyasla 10–100 kat hız kazanımı sağlar.
+Bir sonraki adım olarak etiketli çok boyutlu veri için `xarray` incelemenizi öneririm.

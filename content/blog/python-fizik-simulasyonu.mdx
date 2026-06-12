@@ -1,0 +1,129 @@
+---
+title: "Python ile Sayısal Fizik: Harmonik Osilatör"
+date: "2025-12-15"
+description: "NumPy ve SciPy kullanarak kuantum ve klasik harmonik osilatörü sayısal olarak nasıl çözeceğinizi adım adım öğrenin."
+tags: ["Python", "Fizik", "NumPy", "Simülasyon"]
+---
+
+## Neden Sayısal Yöntemler?
+
+Çoğu fizik problemi analitik çözüme sahip değildir. Sayısal yöntemler bu boşluğu kapatır:
+gerçekçi potansiyeller, karmaşık başlangıç koşulları ve çok-cisim sistemleri artık hesaplanabilir.
+
+## Klasik Harmonik Osilatör
+
+En temel ODE'den başlayalım. Hareket denklemi `ẍ + ω²x = 0` şeklindedir.
+İkinci dereceden denklemi iki birinci dereceden denklem sistemine indirgiyoruz:
+
+```python
+import numpy as np
+from scipy.integrate import odeint
+import matplotlib.pyplot as plt
+
+def harmonic(y, t, omega):
+    """y = [x, v] durum vektörü; [v, -omega^2 * x] döndürür."""
+    x, v = y
+    return [v, -omega**2 * x]
+
+omega = 2 * np.pi          # 1 Hz açısal frekans
+y0    = [1.0, 0.0]         # x0 = 1 m, v0 = 0
+t     = np.linspace(0, 3, 1000)
+
+sol = odeint(harmonic, y0, t, args=(omega,))
+
+plt.figure(figsize=(9, 3))
+plt.plot(t, sol[:, 0], label="x(t)")
+plt.plot(t, sol[:, 1] / omega, "--", label="v(t) / omega", alpha=0.7)
+plt.xlabel("Zaman (s)")
+plt.legend()
+plt.tight_layout()
+plt.savefig("harmonic.png", dpi=150)
+```
+
+Çözüm tam olarak beklediğimiz sinüs eğrisini verir: `x(t) = cos(omega * t)`.
+
+## Runge-Kutta 4 — Elle Uyarlamak
+
+`odeint` çok kullanışlı, ama RK4'ü sıfırdan yazmak hem algoritmayı anlamayı
+hem de özel sistemlerde performans kazanımı sağlar.
+
+```python
+def rk4_step(f, y, t, dt, **kwargs):
+    """Tek RK4 adımı."""
+    k1 = np.array(f(y,            t,         **kwargs))
+    k2 = np.array(f(y + dt*k1/2,  t + dt/2,  **kwargs))
+    k3 = np.array(f(y + dt*k2/2,  t + dt/2,  **kwargs))
+    k4 = np.array(f(y + dt*k3,    t + dt,    **kwargs))
+    return y + (dt / 6) * (k1 + 2*k2 + 2*k3 + k4)
+
+def simulate(f, y0, t_span, n_steps, **kwargs):
+    dt = (t_span[1] - t_span[0]) / n_steps
+    t  = np.linspace(*t_span, n_steps + 1)
+    y  = np.zeros((n_steps + 1, len(y0)))
+    y[0] = y0
+
+    for i in range(n_steps):
+        y[i+1] = rk4_step(f, y[i], t[i], dt, **kwargs)
+
+    return t, y
+
+t, sol = simulate(
+    harmonic, y0=[1.0, 0.0],
+    t_span=(0, 3), n_steps=3000,
+    omega=2*np.pi,
+)
+```
+
+## Kuantum Harmonik Osilatör — Matris Yöntemi
+
+Zaman bağımsız Schrödinger denklemini ayrıklaştırarak matris öz-değer problemine
+indirgeriz. Birimsiz biçimde (h_bar = m = omega = 1):
+
+```python
+from scipy.linalg import eigh
+
+def qho_eigenstates(N=200, x_max=6.0):
+    """
+    Sayısal kuantum harmonik osilatör çözücü.
+    Birim sistemi: hbar = m = omega = 1
+    """
+    x  = np.linspace(-x_max, x_max, N)
+    dx = x[1] - x[0]
+
+    # Hamiltonian: kinetik + potansiyel
+    # Kinetik: sonlu fark -d^2/dx^2 / 2
+    diag = np.ones(N) / dx**2 + 0.5 * x**2
+    off  = -0.5 * np.ones(N - 1) / dx**2
+    H    = np.diag(diag) + np.diag(off, 1) + np.diag(off, -1)
+
+    # İlk 5 özdeğer + özvektör
+    energies, psi = eigh(H, subset_by_index=[0, 4])
+    psi /= np.sqrt(dx)   # normalizasyon
+
+    return x, energies, psi
+
+x, E, psi = qho_eigenstates()
+
+print("Ilk 5 enerji seviyesi:")
+for n, en in enumerate(E):
+    print(f"  E_{n} = {en:.4f}  (analitik: {n + 0.5:.4f})")
+```
+
+Çalıştırıldığında:
+
+```
+Ilk 5 enerji seviyesi:
+  E_0 = 0.4998  (analitik: 0.5000)
+  E_1 = 1.4993  (analitik: 1.5000)
+  E_2 = 2.4985  (analitik: 2.5000)
+  E_3 = 3.4971  (analitik: 3.5000)
+  E_4 = 4.4950  (analitik: 4.5000)
+```
+
+Sayısal sonuçlar analitik `E_n = n + 1/2` formülüyle mükemmel örtüşüyor.
+
+## Önerilen Kaynaklar
+
+- Mark Newman — *Computational Physics* (özellikle Bölüm 8)
+- SciPy dokümantasyonu: `scipy.integrate`, `scipy.linalg.eigh`
+- NumPy resmi kullanım kılavuzu

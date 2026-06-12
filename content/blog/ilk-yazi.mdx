@@ -1,0 +1,50 @@
+---
+title: "Next.js ile Kişisel Blog Nasıl Kurulur?"
+date: "2025-11-20"
+description: "Next.js App Router, TypeScript ve MDX kullanarak modern bir kişisel portföy sitesi kurma rehberi."
+tags: ["Next.js", "TypeScript", "MDX", "Web Geliştirme"]
+---
+
+## Neden Bu Yığını Seçtim?
+
+Modern web geliştirme ekosistemi son yıllarda inanılmaz hızda gelişti. Bu siteyi kurarken şu kriterlere dikkat ettim:
+
+1. **Performans** — Statik site üretimi (SSG) ile çok hızlı yükleme
+2. **DX** — TypeScript ile güvenli tip sistemi
+3. **İçerik yönetimi** — MDX ile kod bloğu ve React bileşenlerini Markdown içinde kullanma
+
+## MDX Nedir?
+
+MDX, Markdown ile JSX'i birleştiren bir format. Şöyle kullanılabilir:
+
+```mdx
+import { Chart } from './Chart'
+
+## Enerji Seviyeleri
+
+<Chart type="quantum-levels" />
+
+Normal Markdown metni devam eder.
+```
+
+Bu sayede teknik yazılara interaktif bileşenler gömülebilir.
+
+## Klasör Yapısı
+
+```
+app/
+  blog/
+    page.tsx          # Liste sayfası
+    [slug]/page.tsx   # Tekil yazı
+
+content/
+  blog/
+    ilk-yazi.mdx      # Bu dosya
+
+lib/
+  mdx.ts              # gray-matter + reading-time ile parse
+```
+
+## Sonuç
+
+Next.js 16 + TypeScript + Tailwind CSS v4 + MDX kombinasyonu hem geliştirici deneyimi hem de performans açısından güçlü bir seçim. Statik üretim sayesinde sayfalar anında yükleniyor, MDX sayesinde içerik yönetimi dosya bazlı ve versiyon kontrolü altında.

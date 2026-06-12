@@ -1,0 +1,44 @@
+---
+title: "Kuantum Harmonik Osilatör Simülasyonu"
+date: "2025-12-01"
+description: "Python ile kuantum harmonik osilatörün dalga fonksiyonlarını ve enerji özdeğerlerini hesaplayan interaktif simülasyon."
+tags: ["Python", "Kuantum Mekaniği", "NumPy", "Matplotlib"]
+github: "https://github.com/muhammedeminuyar"
+---
+
+## Proje Hakkında
+
+Bu proje, kuantum harmonik osilatörün dalga fonksiyonlarını sayısal yöntemlerle hesaplar ve görselleştirir. Schrödinger denkleminin analitik çözümü Hermite polinomları üzerinden elde edilmekte; sayısal sonuçlar bu referans değerlerle karşılaştırılmaktadır.
+
+## Motivasyon
+
+Kuantum mekaniği dersinde öğrendiğim özfonksiyon teorisini somutlaştırmak istedim. Dalga fonksiyonlarının matematiksel ifadesi ile olasılık yoğunluğu dağılımı arasındaki ilişkiyi görsel olarak keşfetmek projenin temel amacıydı.
+
+## Teknik Detaylar
+
+Schrödinger denkleminin sayısal çözümü için **finite difference** yöntemi kullandım. Hermite polinomları `scipy.special` modülünden alındı.
+
+```python
+import numpy as np
+from scipy.special import hermite
+from math import factorial
+
+def psi_n(n: int, x: np.ndarray) -> np.ndarray:
+    H_n = hermite(n)
+    norm = 1.0 / np.sqrt(2**n * factorial(n)) * (1 / np.pi) ** 0.25
+    return norm * np.exp(-(x**2) / 2) * H_n(x)
+
+x = np.linspace(-5, 5, 1000)
+for n in range(4):
+    plt.plot(x, psi_n(n, x) ** 2, label=f"n={n}")
+```
+
+## Sonuçlar
+
+- Enerji özdüzeylerinin `E_n = ℏω(n + ½)` formülüyle tam uyumu
+- Dalga fonksiyonlarının ortogonalliğinin sayısal doğrulanması
+- Belirsizlik ilkesinin `Δx · Δp ≥ ℏ/2` eşitsizliği üzerinden kontrolü
+
+---
+
+Kaynak kodu GitHub deposunda açık kaynak olarak yayınlanmıştır.
