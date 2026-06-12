@@ -8,7 +8,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://muhammeduyar.dev"),
+  metadataBase: new URL("https://portfolio-nu-amber-r5qsnaw7eh.vercel.app"),
   title: {
     default: "Muhammed Emin Uyar — Fizik Mühendisi & Geliştirici",
     template: "%s | Muhammed Emin Uyar",

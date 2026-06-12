@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { getAllPosts } from "@/lib/mdx";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://muhammeduyar.dev";
+  const base = "https://portfolio-nu-amber-r5qsnaw7eh.vercel.app";
   const now = new Date();
 
   const staticPages: MetadataRoute.Sitemap = [

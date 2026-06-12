@@ -63,7 +63,7 @@ export const projects: Project[] = [
     category: "Web",
     tech: ["Next.js", "TypeScript", "Tailwind CSS", "Framer Motion", "MDX"],
     github: "https://github.com/muhammedeminuyar",
-    demo: "https://muhammeduyar.dev",
+    demo: "https://portfolio-nu-amber-r5qsnaw7eh.vercel.app",
     gradient: ["#10b981", "#0ea5e9"],
     featured: true,
     year: 2026,
